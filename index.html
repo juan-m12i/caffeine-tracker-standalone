@@ -538,8 +538,8 @@ th { color: var(--text-muted); font-weight: 500; }
 const memStore = {};
 const storage = (() => {
     try {
-        storage.setItem('__test', '1');
-        storage.removeItem('__test');
+        localStorage.setItem('__test', '1');
+        localStorage.removeItem('__test');
         return localStorage;
     } catch {
         document.getElementById('nav-note').textContent = 'Standalone — session only (open in browser to persist)';
