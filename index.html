@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caffeine Tracker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --ok: #2ecc71;
+    --warn: #e67e22;
+    --danger: #e74c3c;
+    --text: #eee;
+    --text-muted: #999;
+    --radius: 10px;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 2rem;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid #333;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.nav-brand {
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: var(--accent);
+}
+
+.nav-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-left: auto;
+}
+
+main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+h2 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; color: var(--text-muted); }
+
+/* ── Time travel header ── */
+.header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.header-row h1 {
+    font-size: 1.4rem;
+    margin: 0;
+}
+
+.date-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.date-nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+    line-height: 1;
+}
+.date-nav-btn:hover { color: var(--text); }
+
+.date-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    min-width: 100px;
+    text-align: center;
+}
+
+.btn-today {
+    background: none;
+    border: 1px solid #444;
+    color: var(--text-muted);
+    font-size: 0.65rem;
+    border-radius: 4px;
+    padding: 0.15rem 0.35rem;
+    cursor: pointer;
+    line-height: 1;
+    margin-left: 0.25rem;
+}
+.btn-today:hover { border-color: var(--accent); color: var(--text); }
+.btn-today.hidden { display: none; }
+
+/* Time slider */
+.time-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0;
+}
+
+.time-display {
+    font-size: 1.1rem;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    min-width: 52px;
+}
+
+.time-display.live { color: var(--text-muted); }
+.time-display.simulated { color: var(--accent); }
+
+.time-slider-wrap {
+    flex: 1;
+    position: relative;
+}
+
+.time-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--card);
+    border-radius: 3px;
+    outline: none;
+}
+
+.time-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+}
+
+.time-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: none;
+}
+
+.sim-badge {
+    font-size: 0.65rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.sim-badge.active { opacity: 1; }
+
+/* ── Status cards ── */
+.status-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+}
+
+.card-value {
+    font-size: 1.6rem;
+    font-weight: bold;
+    line-height: 1.2;
+}
+
+.card-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.card-ok .card-value { color: var(--ok); }
+.card-warn .card-value { color: var(--warn); }
+.card-danger .card-value { color: var(--danger); }
+.card-danger { border: 1px solid var(--danger); }
+
+/* ── Quick log ── */
+.quick-log {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.btn-quick {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid #444;
+    border-radius: var(--radius);
+    padding: 0.6rem 1rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.3;
+}
+
+.btn-quick:hover { border-color: var(--accent); }
+.btn-quick small { color: var(--text-muted); }
+.btn-quick .bedtime-hint { font-size: 0.7rem; opacity: 0.7; }
+.btn-safe { border-color: var(--ok); }
+.btn-safe .bedtime-hint { color: var(--ok); }
+.btn-over { border-color: var(--danger); opacity: 0.7; }
+.btn-over .bedtime-hint { color: var(--danger); opacity: 1; }
+.btn-custom { border-style: dashed; }
+
+.budget-warning {
+    background: var(--danger);
+    color: white;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius);
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+/* ── Entries table ── */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+th, td {
+    padding: 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid #333;
+}
+
+th { color: var(--text-muted); font-weight: 500; }
+
+.time-cell {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.time-cell:hover { color: var(--accent); }
+
+.delete-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 0.8rem;
+    opacity: 0.6;
+}
+.delete-btn:hover { opacity: 1; }
+
+/* ── Time editor (inline) ── */
+.time-editor {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.time-editor .te-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+}
+
+.time-editor .te-btn {
+    background: var(--card);
+    border: 1px solid #555;
+    color: var(--text);
+    font-size: 0.65rem;
+    width: 26px;
+    height: 20px;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+}
+.time-editor .te-btn:hover { border-color: var(--accent); }
+
+.time-editor .te-val {
+    font-size: 0.95rem;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    min-width: 22px;
+    text-align: center;
+}
+
+.time-editor .te-sep {
+    font-size: 0.95rem;
+    font-weight: bold;
+    padding: 0 0.05rem;
+    align-self: center;
+}
+
+.time-editor .te-done {
+    background: var(--ok);
+    color: #000;
+    border: none;
+    font-size: 0.7rem;
+    border-radius: 3px;
+    padding: 0.15rem 0.3rem;
+    cursor: pointer;
+    margin-left: 0.3rem;
+    align-self: center;
+}
+
+/* ── Settings ── */
+.settings-form {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1rem;
+}
+
+.settings-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.settings-row label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.settings-row input[type="number"],
+.settings-row input[type="time"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.9rem;
+    width: 100px;
+}
+
+.settings-unit {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.btn-settings {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.btn-settings:hover { border-color: var(--accent); }
+
+/* ── Modal ── */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    width: 90%;
+    max-width: 320px;
+}
+.modal h3 { margin-bottom: 1rem; font-size: 1.1rem; }
+.modal input {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.6rem;
+    font-size: 1rem;
+    width: 100%;
+    margin-bottom: 0.75rem;
+}
+.modal-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+.modal-actions button {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    border: 1px solid #444;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+.modal-actions .btn-cancel {
+    background: var(--card);
+    color: var(--text);
+}
+.modal-actions .btn-confirm {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+/* ── Data management ── */
+.data-section {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #333;
+}
+
+.data-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.btn-data {
+    background: var(--card);
+    color: var(--text-muted);
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+.btn-data:hover { border-color: var(--accent); color: var(--text); }
+.btn-data.btn-danger-outline { border-color: var(--danger); color: var(--danger); }
+.btn-data.btn-danger-outline:hover { background: var(--danger); color: white; }
+</style>
+</head>
+<body>
+
+<nav>
+    <span class="nav-brand">Caffeine Tracker</span>
+    <span class="nav-note" id="nav-note">Standalone — data in browser</span>
+</nav>
+
+<main>
+    <div class="header-row">
+        <h1>Caffeine Dashboard</h1>
+        <div class="date-nav">
+            <button class="date-nav-btn" onclick="shiftDate(-1)" title="Previous day">&lsaquo;</button>
+            <span class="date-label" id="date-label"></span>
+            <button class="date-nav-btn" onclick="shiftDate(1)" title="Next day">&rsaquo;</button>
+            <button class="btn-today" id="btn-today" onclick="goToday()" title="Back to now">NOW</button>
+        </div>
+    </div>
+
+    <div class="time-slider-row">
+        <span class="time-display" id="time-display">00:00</span>
+        <div class="time-slider-wrap">
+            <input type="range" class="time-slider" id="time-slider" min="0" max="1439" step="1" value="0">
+        </div>
+        <span class="sim-badge" id="sim-badge">SIM</span>
+    </div>
+
+    <div class="status-cards" id="status-cards"></div>
+    <div id="budget-warning"></div>
+
+    <h2>Quick Log</h2>
+    <div class="quick-log" id="quick-log"></div>
+
+    <div id="entries-section"></div>
+
+    <h2>Settings</h2>
+    <div class="settings-form">
+        <div class="settings-row">
+            <label>Bedtime target
+                <input type="number" id="setting-threshold" step="5" min="0" max="200">
+                <span class="settings-unit">mg</span>
+            </label>
+            <label>Bedtime
+                <input type="time" id="setting-bedtime">
+            </label>
+            <button class="btn-settings" onclick="saveSettings()">Save</button>
+        </div>
+    </div>
+
+    <div class="data-section">
+        <div class="data-actions">
+            <button class="btn-data" onclick="exportData()">Export JSON</button>
+            <button class="btn-data" onclick="document.getElementById('import-file').click()">Import JSON</button>
+            <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+            <button class="btn-data btn-danger-outline" onclick="clearAllData()">Clear All Data</button>
+        </div>
+    </div>
+</main>
+
+<div class="modal-overlay" id="custom-modal">
+    <div class="modal">
+        <h3>Custom Amount</h3>
+        <input type="number" id="custom-mg" placeholder="Caffeine in mg" min="1" max="1000" step="1">
+        <input type="text" id="custom-note" placeholder="Note (optional)">
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeCustomModal()">Cancel</button>
+            <button class="btn-confirm" onclick="logCustom()">Log</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Storage fallback (iOS WebViews block localStorage on file://) ──
+const memStore = {};
+const storage = (() => {
+    try {
+        storage.setItem('__test', '1');
+        storage.removeItem('__test');
+        return localStorage;
+    } catch {
+        document.getElementById('nav-note').textContent = 'Standalone — session only (open in browser to persist)';
+        return {
+            getItem(k) { return memStore[k] || null; },
+            setItem(k, v) { memStore[k] = v; },
+            removeItem(k) { delete memStore[k]; },
+        };
+    }
+})();
+
+// ── Drink catalog ──
+const SOURCES = [
+    { slug: 'nespresso',       name: 'Nespresso',        caffeine_mg: 65  },
+    { slug: 'coca_zero_330',   name: 'Coca Zero 330ml',  caffeine_mg: 32  },
+    { slug: 'coca_zero_500',   name: 'Coca Zero 500ml',  caffeine_mg: 48  },
+    { slug: 'coca_zero_1000',  name: 'Coca Zero 1L',     caffeine_mg: 96  },
+    { slug: 'coca_zero_1250',  name: 'Coca Zero 1.25L',  caffeine_mg: 120 },
+];
+
+const ENTRIES_KEY = 'caffeine_entries';
+const SETTINGS_KEY = 'caffeine_settings';
+
+const DEFAULT_SETTINGS = {
+    half_life_hours: 5.0,
+    bedtime: '23:00',
+    threshold_mg: 25,
+};
+
+// ── Time travel state ──
+let viewDate = null;       // "YYYY-MM-DD" or null = today
+let timeOverride = null;   // minutes since midnight, or null = live
+let editingEntryId = null; // which entry is being time-edited
+
+function realNow() { return new Date(); }
+
+function dateStr(d) {
+    return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+}
+
+function todayStr() { return dateStr(realNow()); }
+
+function getViewDate() { return viewDate || todayStr(); }
+
+function isViewingToday() { return getViewDate() === todayStr(); }
+
+function isLive() { return isViewingToday() && timeOverride === null; }
+
+// The "simulated now" used for all calculations
+function getSimTime() {
+    if (isLive()) return realNow();
+    const [y, m, d] = getViewDate().split('-').map(Number);
+    const mins = timeOverride !== null ? timeOverride : (realNow().getHours() * 60 + realNow().getMinutes());
+    return new Date(y, m - 1, d, Math.floor(mins / 60), mins % 60, 0, 0);
+}
+
+function formatTime(date) {
+    return String(date.getHours()).padStart(2, '0') + ':' +
+        String(date.getMinutes()).padStart(2, '0');
+}
+
+function formatDateShort(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return days[dt.getDay()] + ' ' + d + ' ' + months[m - 1];
+}
+
+// ── Date navigation ──
+function shiftDate(delta) {
+    const current = getViewDate();
+    const [y, m, d] = current.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    viewDate = dateStr(dt);
+    // When navigating to a different day, default slider to noon if no override
+    if (!isViewingToday() && timeOverride === null) {
+        timeOverride = 12 * 60;
+    }
+    // If we navigated back to today, go live
+    if (isViewingToday()) {
+        viewDate = null;
+        timeOverride = null;
+    }
+    syncSlider();
+    render();
+}
+
+function goToday() {
+    viewDate = null;
+    timeOverride = null;
+    syncSlider();
+    render();
+}
+
+function syncSlider() {
+    const slider = document.getElementById('time-slider');
+    if (isLive()) {
+        const n = realNow();
+        slider.value = n.getHours() * 60 + n.getMinutes();
+    } else if (timeOverride !== null) {
+        slider.value = timeOverride;
+    }
+}
+
+// Slider input handler
+document.getElementById('time-slider').addEventListener('input', function() {
+    const mins = parseInt(this.value, 10);
+    // Check if this matches current real time (within 1 min) and viewing today
+    const n = realNow();
+    const realMins = n.getHours() * 60 + n.getMinutes();
+    if (isViewingToday() && Math.abs(mins - realMins) <= 1) {
+        timeOverride = null;
+    } else {
+        timeOverride = mins;
+        if (isViewingToday()) viewDate = null; // keep on today
+    }
+    render();
+});
+
+// ── Settings ──
+function getSettings() {
+    try {
+        const raw = storage.getItem(SETTINGS_KEY);
+        if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    } catch {}
+    return { ...DEFAULT_SETTINGS };
+}
+
+function saveSettings() {
+    const threshold = parseInt(document.getElementById('setting-threshold').value, 10);
+    const bedtime = document.getElementById('setting-bedtime').value;
+    if (isNaN(threshold) || threshold < 0 || threshold > 200) {
+        alert('Threshold must be 0-200 mg');
+        return;
+    }
+    if (!/^\d{2}:\d{2}$/.test(bedtime)) {
+        alert('Invalid bedtime format');
+        return;
+    }
+    const settings = getSettings();
+    settings.threshold_mg = threshold;
+    settings.bedtime = bedtime;
+    storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    render();
+}
+
+// ── Entries ──
+function getEntries() {
+    try {
+        const raw = storage.getItem(ENTRIES_KEY);
+        if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+}
+
+function saveEntries(entries) {
+    storage.setItem(ENTRIES_KEY, JSON.stringify(entries));
+}
+
+function getViewDateEntries() {
+    const vd = getViewDate();
+    return getEntries().filter(e => e.local_date === vd);
+}
+
+function logEntry(slug, name, mg, notes) {
+    const entries = getEntries();
+    const simTime = getSimTime();
+    entries.push({
+        id: Date.now(),
+        consumed_at: simTime.toISOString(),
+        source_slug: slug,
+        source_name: name,
+        caffeine_mg: mg,
+        notes: notes || null,
+        local_date: getViewDate(),
+    });
+    saveEntries(entries);
+    render();
+}
+
+function deleteEntry(id) {
+    const entries = getEntries().filter(e => e.id !== id);
+    saveEntries(entries);
+    render();
+}
+
+function updateEntryTime(id, hours, minutes) {
+    const entries = getEntries();
+    const entry = entries.find(e => e.id === id);
+    if (!entry) return;
+    const d = new Date(entry.consumed_at);
+    d.setHours(hours, minutes, 0, 0);
+    entry.consumed_at = d.toISOString();
+    saveEntries(entries);
+    render();
+}
+
+// ── Caffeine math ──
+function decayConstant(halfLife) {
+    return Math.LN2 / halfLife;
+}
+
+function remainingMg(initialMg, hoursElapsed, halfLife) {
+    if (hoursElapsed < 0) return initialMg;
+    return initialMg * Math.exp(-decayConstant(halfLife) * hoursElapsed);
+}
+
+function currentLevel(entries, atTime, halfLife) {
+    let total = 0;
+    for (const e of entries) {
+        const hours = (atTime - new Date(e.consumed_at)) / 3600000;
+        total += remainingMg(e.caffeine_mg, hours, halfLife);
+    }
+    return total;
+}
+
+function getBedtimeDate(bedtimeStr, referenceDate) {
+    const [h, m] = bedtimeStr.split(':').map(Number);
+    const d = new Date(referenceDate);
+    d.setHours(h, m, 0, 0);
+    if (d <= referenceDate) d.setDate(d.getDate() + 1);
+    return d;
+}
+
+function budgetRemaining(entries, atTime, bedtime, halfLife, threshold) {
+    const hoursToBedtime = (bedtime - atTime) / 3600000;
+    if (hoursToBedtime <= 0) return 0;
+    const projectedBedtime = currentLevel(entries, bedtime, halfLife);
+    const headroom = threshold - projectedBedtime;
+    if (headroom <= 0) return 0;
+    return headroom / Math.exp(-decayConstant(halfLife) * hoursToBedtime);
+}
+
+// ── Compute status ──
+function computeStatus() {
+    const settings = getSettings();
+    const entries = getViewDateEntries();
+    const simTime = getSimTime();
+    const bedtime = getBedtimeDate(settings.bedtime, simTime);
+    const hoursToBedtime = Math.max(0, (bedtime - simTime) / 3600000);
+
+    const level = currentLevel(entries, simTime, settings.half_life_hours);
+    const atBedtime = currentLevel(entries, bedtime, settings.half_life_hours);
+    const budget = budgetRemaining(entries, simTime, bedtime, settings.half_life_hours, settings.threshold_mg);
+
+    return {
+        current_level_mg: Math.round(level * 10) / 10,
+        bedtime_projected_mg: Math.round(atBedtime * 10) / 10,
+        budget_remaining_mg: Math.round(budget),
+        bedtime: settings.bedtime,
+        half_life_hours: settings.half_life_hours,
+        threshold_mg: settings.threshold_mg,
+        hours_to_bedtime: Math.round(hoursToBedtime * 10) / 10,
+    };
+}
+
+// ── Render ──
+function render() {
+    const settings = getSettings();
+    const status = computeStatus();
+    const simTime = getSimTime();
+    const entries = getViewDateEntries().sort((a, b) =>
+        new Date(a.consumed_at) - new Date(b.consumed_at));
+
+    // Date label
+    document.getElementById('date-label').textContent = formatDateShort(getViewDate());
+
+    // Today button visibility
+    document.getElementById('btn-today').classList.toggle('hidden', isLive());
+
+    // Time display
+    const timeEl = document.getElementById('time-display');
+    timeEl.textContent = formatTime(simTime);
+    timeEl.className = 'time-display ' + (isLive() ? 'live' : 'simulated');
+
+    // Sim badge
+    document.getElementById('sim-badge').classList.toggle('active', !isLive());
+
+    // Slider position (only update if live, to avoid fighting user input)
+    if (isLive()) {
+        const n = realNow();
+        document.getElementById('time-slider').value = n.getHours() * 60 + n.getMinutes();
+    }
+
+    // Settings inputs
+    document.getElementById('setting-threshold').value = settings.threshold_mg;
+    document.getElementById('setting-bedtime').value = settings.bedtime;
+
+    // Status cards
+    const levelClass = status.current_level_mg > 100 ? 'card-warn' : '';
+    const budgetClass = status.budget_remaining_mg <= 0 ? 'card-danger'
+        : status.budget_remaining_mg < 30 ? 'card-warn'
+        : status.budget_remaining_mg > 100 ? 'card-ok' : '';
+    const bedtimeClass = status.bedtime_projected_mg > status.threshold_mg ? 'card-danger' : 'card-ok';
+
+    document.getElementById('status-cards').innerHTML = `
+        <div class="card ${levelClass}">
+            <div class="card-value">${status.current_level_mg} mg</div>
+            <div class="card-label">Current Level</div>
+        </div>
+        <div class="card ${budgetClass}">
+            <div class="card-value">${status.budget_remaining_mg} mg</div>
+            <div class="card-label">Budget Left</div>
+        </div>
+        <div class="card ${bedtimeClass}">
+            <div class="card-value">${status.bedtime_projected_mg} mg</div>
+            <div class="card-label">At Bedtime (${status.bedtime})</div>
+        </div>
+        <div class="card">
+            <div class="card-value">${status.hours_to_bedtime}h</div>
+            <div class="card-label">Until Bedtime</div>
+        </div>
+    `;
+
+    // Budget warning
+    document.getElementById('budget-warning').innerHTML =
+        status.budget_remaining_mg <= 0
+            ? '<div class="budget-warning">You\'re over your bedtime target — no more caffeine today.</div>'
+            : '';
+
+    // Quick log buttons
+    const bedtimeDate = getBedtimeDate(settings.bedtime, simTime);
+    const hoursToBed = Math.max(0, (bedtimeDate - simTime) / 3600000);
+    const k = decayConstant(settings.half_life_hours);
+
+    let quickHtml = '';
+    for (const src of SOURCES) {
+        const addAtBedtime = src.caffeine_mg * Math.exp(-k * hoursToBed);
+        const totalAtBedtime = status.bedtime_projected_mg + Math.round(addAtBedtime * 10) / 10;
+        const isOver = totalAtBedtime > settings.threshold_mg;
+        const btnClass = isOver ? 'btn-over' : 'btn-safe';
+        quickHtml += `
+            <button class="btn-quick ${btnClass}" onclick="logEntry('${src.slug}', '${src.name}', ${src.caffeine_mg})">
+                ${src.name}<br>
+                <small>${src.caffeine_mg}mg</small><br>
+                <small class="bedtime-hint">+${Math.round(addAtBedtime)}mg &rarr; ${Math.round(totalAtBedtime)}mg @ ${settings.bedtime}</small>
+            </button>
+        `;
+    }
+    quickHtml += `<button class="btn-quick btn-custom" onclick="openCustomModal()">Custom</button>`;
+    document.getElementById('quick-log').innerHTML = quickHtml;
+
+    // Today's entries
+    let entriesHtml = '';
+    if (entries.length > 0) {
+        entriesHtml = `
+            <h2>${isViewingToday() ? "Today's" : formatDateShort(getViewDate())} Entries</h2>
+            <table>
+                <thead><tr><th>Time</th><th>Source</th><th>mg</th><th></th></tr></thead>
+                <tbody>
+                    ${entries.map(e => {
+                        const t = new Date(e.consumed_at);
+                        const isEditing = editingEntryId === e.id;
+                        const timeCell = isEditing
+                            ? renderTimeEditor(e.id, t.getHours(), t.getMinutes())
+                            : `<td class="time-cell" onclick="startEditTime(${e.id})">${formatTime(t)}</td>`;
+                        return `<tr>
+                            ${timeCell}
+                            <td>${e.source_name || e.source_slug || 'Custom'}</td>
+                            <td>${e.caffeine_mg}</td>
+                            <td><button class="delete-btn" onclick="deleteEntry(${e.id})">&#x2715;</button></td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+    document.getElementById('entries-section').innerHTML = entriesHtml;
+}
+
+// ── Time editor for entries ──
+function renderTimeEditor(id, hours, minutes) {
+    return `<td>
+        <div class="time-editor">
+            <div class="te-col">
+                <button class="te-btn" onclick="adjustEntryTime(${id}, 1, 0)">&#x25B2;</button>
+                <span class="te-val">${String(hours).padStart(2, '0')}</span>
+                <button class="te-btn" onclick="adjustEntryTime(${id}, -1, 0)">&#x25BC;</button>
+            </div>
+            <span class="te-sep">:</span>
+            <div class="te-col">
+                <button class="te-btn" onclick="adjustEntryTime(${id}, 0, 5)">&#x25B2;</button>
+                <span class="te-val">${String(minutes).padStart(2, '0')}</span>
+                <button class="te-btn" onclick="adjustEntryTime(${id}, 0, -5)">&#x25BC;</button>
+            </div>
+            <button class="te-done" onclick="stopEditTime()">OK</button>
+        </div>
+    </td>`;
+}
+
+function startEditTime(id) {
+    editingEntryId = id;
+    render();
+}
+
+function stopEditTime() {
+    editingEntryId = null;
+    render();
+}
+
+function adjustEntryTime(id, deltaH, deltaM) {
+    const entries = getEntries();
+    const entry = entries.find(e => e.id === id);
+    if (!entry) return;
+    const d = new Date(entry.consumed_at);
+    let h = d.getHours() + deltaH;
+    let m = d.getMinutes() + deltaM;
+    // Handle minute overflow/underflow
+    if (m >= 60) { m -= 60; h++; }
+    if (m < 0)   { m += 60; h--; }
+    // Clamp hours
+    if (h < 0) h = 0;
+    if (h > 23) h = 23;
+    d.setHours(h, m, 0, 0);
+    entry.consumed_at = d.toISOString();
+    saveEntries(entries);
+    // Keep editor open
+    editingEntryId = id;
+    render();
+}
+
+// ── Custom modal ──
+function openCustomModal() {
+    document.getElementById('custom-modal').classList.add('active');
+    document.getElementById('custom-mg').value = '';
+    document.getElementById('custom-note').value = '';
+    document.getElementById('custom-mg').focus();
+}
+
+function closeCustomModal() {
+    document.getElementById('custom-modal').classList.remove('active');
+}
+
+function logCustom() {
+    const mg = parseInt(document.getElementById('custom-mg').value, 10);
+    const note = document.getElementById('custom-note').value.trim();
+    if (isNaN(mg) || mg <= 0) {
+        alert('Enter a valid amount');
+        return;
+    }
+    logEntry('custom', 'Custom', mg, note || null);
+    closeCustomModal();
+}
+
+document.getElementById('custom-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeCustomModal();
+});
+document.getElementById('custom-mg').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') logCustom();
+});
+
+// ── Export / Import ──
+function exportData() {
+    const data = {
+        entries: getEntries(),
+        settings: getSettings(),
+        exported_at: realNow().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'caffeine-tracker-' + todayStr() + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (data.entries) saveEntries(data.entries);
+            if (data.settings) storage.setItem(SETTINGS_KEY, JSON.stringify(data.settings));
+            render();
+        } catch {
+            alert('Invalid JSON file');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+function clearAllData() {
+    if (confirm('Delete ALL entries and reset settings? This cannot be undone.')) {
+        storage.removeItem(ENTRIES_KEY);
+        storage.removeItem(SETTINGS_KEY);
+        render();
+    }
+}
+
+// ── Auto-refresh (only when live) ──
+setInterval(function() {
+    if (isLive()) {
+        syncSlider();
+        render();
+    }
+}, 60000);
+
+// ── Init ──
+syncSlider();
+render();
+</script>
+</body>
+</html>
